@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GhaiTh Elite Console</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Fira+Code:wght@400;500&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet"/>
+
+    <style>
+        :root { --primary: #e50914; --blue: #33ccff; --pink: #df80ff; --bg-dark: #050505; --gsap-green: #4ade80; }
+        
+        body { background: var(--bg-dark); color: #fff; font-family: 'Orbitron', sans-serif; margin: 0; overflow-x: hidden; }
+
+        .cyber-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background: radial-gradient(circle at 50% 50%, rgba(229, 9, 20, 0.08), transparent 80%),
+                        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 60px 60px, 60px 60px; perspective: 1000px;
+        }
+
+        .status-bar {
+            position: fixed; top: 0; width: 100%; padding: 15px 25px;
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            font-size: 11px; color: rgba(255,255,255,0.6); z-index: 200;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(229, 9, 20, 0.2); box-sizing: border-box;
+        }
+
+        .scroll-counter { font-family: 'Fira Code', monospace; color: var(--blue); font-weight: bold; font-size: 16px; text-shadow: 0 0 15px var(--blue); }
+        .online-dot { width: 8px; height: 8px; background: #27c93f; border-radius: 50%; display: inline-block; margin-right: 6px; box-shadow: 0 0 10px #27c93f; animation: pulse-green 1.5s infinite; }
+
+        .section-topic {
+            text-align: center; margin: 50px 0; opacity: 0; 
+            padding: 0 20px; direction: rtl; font-family: 'Cairo', sans-serif;
+        }
+        .section-topic h2 {
+            font-family: 'Orbitron', sans-serif; font-size: 26px; color: var(--gsap-green);
+            margin: 0; text-transform: uppercase; letter-spacing: 5px;
+            text-shadow: 0 0 15px rgba(74, 222, 128, 0.5);
+        }
+        .section-topic p {
+            color: rgba(255,255,255,0.6); font-size: 14px; margin-top: 10px;
+            max-width: 500px; margin-left: auto; margin-right: auto; line-height: 1.7;
+            border-right: 2px solid var(--primary); padding-right: 15px;
+        }
+
+        .full-page { min-height: 95vh; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; padding: 60px 0; }
+        #hero-section { min-height: 100vh; }
+
+        .hero-card {
+            background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(25px);
+            border: 1px solid rgba(229, 9, 20, 0.2); padding: 60px 40px; 
+            border-radius: 40px; text-align: center; z-index: 100; position: fixed;
+            box-shadow: 0 0 40px rgba(229, 9, 20, 0.1);
+        }
+
+        .name-glitch { font-size: clamp(40px, 12vw, 80px); font-weight: 900; text-transform: uppercase; color: #fff; text-shadow: 0 0 15px var(--primary); margin: 0; }
+
+        .scroll-hint { margin-top: 30px; font-family: 'Fira Code', monospace; font-size: 12px; color: #ffffff; opacity: 0.6; animation: bounce 2s infinite; }
+        .scroll-hint span { display: block; margin-top: 5px; font-size: 18px; color: var(--primary); }
+
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-10px);} 60% {transform: translateY(-5px);} }
+
+        .timeline-container {
+            width: 90%; max-width: 600px; padding: 40px 20px; position: relative;
+            background: rgba(255,255,255,0.02); border-radius: 20px; margin: 20px 0;
+            overflow: hidden; direction: ltr; perspective: 1000px;
+        }
+        .timeline-track { position: relative; height: 180px; width: 100%; }
+        .tm-bar {
+            background: linear-gradient(90deg, #22c55e, #86efac);
+            color: #000; font-family: 'Fira Code', monospace; font-weight: 600;
+            padding: 10px 20px; border-radius: 8px; position: absolute;
+            white-space: nowrap; font-size: 14px; opacity: 0;
+            box-shadow: 0 5px 15px rgba(74, 222, 128, 0.3);
+            transform-origin: left center;
+        }
+        .tm-1 { top: 10px; left: 5%; }
+        .tm-2 { top: 65px; left: 20%; }
+        .tm-3 { top: 120px; left: 35%; }
+        
+        .html-highlight { color: #e50914; font-weight: 900; background: rgba(0,0,0,0.1); padding: 2px 4px; border-radius: 4px; }
+
+        .timeline-marker {
+            position: absolute; top: 0; left: 0; width: 2px; height: 100%;
+            background: var(--gsap-green); box-shadow: 0 0 10px var(--gsap-green); z-index: 5;
+        }
+        .marker-head {
+            position: absolute; top: -10px; left: -6px; width: 14px; height: 20px;
+            background: var(--gsap-green); clip-path: polygon(0% 0%, 100% 0%, 100% 70%, 50% 100%, 0% 70%);
+        }
+        .track-grid {
+            position: absolute; bottom: 0; width: 100%; height: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1); display: flex; justify-content: space-between;
+        }
+        .grid-line { width: 1px; height: 8px; background: rgba(255,255,255,0.2); }
+
+        .glass-card {
+            z-index: 10; background: rgba(15, 15, 15, 0.9);
+            padding: 40px; border-radius: 30px; border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px); text-align: center; width: 300px;
+            transform-origin: top;
+            transform: perspective(1000px) rotateX(-90deg) scaleY(0);
+            opacity: 0;
+        }
+
+        .code-card-wrapper {
+            width: 90%; max-width: 500px; background: #0d0d0d; border-radius: 15px;
+            margin-top: 20px; overflow: hidden; border: 1px solid rgba(229, 9, 20, 0.1);
+            direction: ltr; font-family: 'Fira Code', monospace;
+            opacity: 0; transform: scale(0.5) translateX(-100px); filter: blur(10px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.9); z-index: 11;
+        }
+
+        .code-header { background: #1a1a1a; padding: 12px; display: flex; gap: 8px; align-items: center; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .red { background: #ff5f56; } .yellow { background: #ffbd2e; } .green { background: #27c93f; }
+        .file-name { margin-left: auto; font-size: 11px; color: #555; }
+        pre[class*="language-"] { margin:0; padding:15px; font-size: 13px; background: transparent !important; }
+
+        .windmill-wrap { display: flex; align-items: center; gap: 25px; margin-top: 20px; }
+        .windmill-svg { width: 110px; height: 110px; filter: drop-shadow(0 0 10px var(--primary)); }
+        .progress-box { position: relative; height: 160px; width: 50px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #333; padding-right: 15px; font-size: 11px; color: #666; }
+        .line-active { position: absolute; right: -1px; top: 0; width: 4px; height: 0%; background: var(--primary); box-shadow: 0 0 15px var(--primary); }
+
+        .live-graph { width: 60px; height: 140px; display: flex; align-items: flex-end; gap: 4px; }
+        .graph-bar { width: 6px; background: var(--blue); border-radius: 10px; animation: bar-rise 1.5s ease-in-out infinite alternate; filter: drop-shadow(0 0 5px var(--blue)); }
+        @keyframes bar-rise { from { height: 10%; opacity: 0.4; } to { height: 90%; opacity: 1; } }
+
+        .luck-spin-container {
+            position: relative; width: 100%; max-width: 250px;
+            display: flex; flex-direction: row; align-items: center; justify-content: center;
+            background: rgba(255, 255, 255, 0.05); border-radius: 20px;
+            padding: 20px; margin: 20px 0; border: 1px solid rgba(255,215,0,0.2);
+            box-shadow: 0 0 20px rgba(255,215,0,0.05);
+            opacity: 0; transform: translateY(30px);
+        }
+        .cyber-wheel {
+            width: 50px; height: 50px; border: 2px dashed gold;
+            border-radius: 50%; position: relative; animation: spin-slow 4s linear infinite;
+        }
+        .cyber-wheel::before {
+            content: '奖'; position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); color: gold; font-size: 18px;
+            text-shadow: 0 0 10px gold;
+        }
+        .spin-info { margin-left: 20px; text-align: left; }
+        .win-signal { font-size: 12px; color: gold; font-weight: bold; animation: blink 0.5s step-end infinite; }
+        @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* --- New Pulsing Dot Styles (Added Only) --- */
+        .status-pulse {
+            width: 12px; height: 12px; background: var(--blue);
+            border-radius: 50%; position: relative;
+            box-shadow: 0 0 10px var(--blue);
+        }
+        .status-pulse::after {
+            content: ''; position: absolute; top: -2px; left: -2px; bottom: -2px; right: -2px;
+            border-radius: 50%; border: 2px solid var(--blue);
+            animation: ripple 1.5s infinite; opacity: 0;
+        }
+        @keyframes ripple {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        /* --- Description Trigger (Preserved original pulse-blue) --- */
+        .desc-btn-wrapper {
+            margin: 20px 0; cursor: pointer; position: relative;
+            padding: 12px 25px; border: 1px solid var(--blue); border-radius: 8px;
+            background: rgba(51, 204, 255, 0.05); transition: 0.3s;
+            display: flex; align-items: center; gap: 15px;
+            animation: pulse-blue 2s infinite;
+        }
+        @keyframes pulse-blue { 0% { box-shadow: 0 0 5px var(--blue); } 50% { box-shadow: 0 0 20px var(--blue); } 100% { box-shadow: 0 0 5px var(--blue); } }
+        
+        .desc-btn-wrapper:active { transform: scale(0.95); }
+
+        .modal-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.9); backdrop-filter: blur(10px);
+            z-index: 1000; display: none; opacity: 0;
+        }
+        .modal-content {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 90%; max-width: 500px; height: 70vh;
+            background: #0a0a0a; border: 1px solid var(--primary);
+            border-radius: 20px; padding: 25px; overflow-y: auto;
+            display: none; z-index: 1001; direction: rtl; font-family: 'Cairo', sans-serif;
+        }
+        .modal-header { border-bottom: 1px solid var(--primary); padding-bottom: 10px; margin-bottom: 20px; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+        .close-modal { cursor: pointer; color: #fff; font-family: 'Orbitron'; border: 1px solid #fff; padding: 2px 10px; border-radius: 5px; }
+        
+        .desc-item { margin-bottom: 20px; opacity: 0; transform: translateX(20px); }
+        .desc-title { color: var(--blue); font-weight: bold; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .desc-title::before { content: '⚡'; }
+        .desc-text { color: rgba(255,255,255,0.8); font-size: 14px; line-height: 1.6; }
+        .desc-text li { list-style: none; margin-bottom: 5px; position: relative; padding-right: 15px; }
+        .desc-text li::before { content: '>'; position: absolute; right: 0; color: var(--primary); }
+
+        .glow-btn {
+            background: var(--primary); color: #fff; padding: 18px 45px; border-radius: 50px;
+            font-weight: bold; font-size: 20px; text-decoration: none; display: inline-block;
+            margin-top: 25px; box-shadow: 0 0 25px var(--primary); animation: pulse 2s infinite; border: none;
+        }
+
+        .buy-acc-wrapper {
+            font-family: 'Fira Code', monospace; font-size: 22px; font-weight: bold;
+            color: var(--blue); margin: 20px 0; letter-spacing: 2px; height: 30px;
+            display: flex; justify-content: center; text-shadow: 0 0 10px rgba(51, 204, 255, 0.5);
+        }
+        .dollar-sign { color: var(--primary); font-weight: 900; }
+
+        @keyframes pulse-green { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+        @keyframes pulse { 0% { transform: scale(1); box-shadow: 0 0 20px var(--primary); } 50% { transform: scale(1.05); box-shadow: 0 0 40px var(--primary); } 100% { transform: scale(1); box-shadow: 0 0 20px var(--primary); } }
+    </style>
+</head>
+<body>
+
+    <div class="cyber-bg" id="dynamic-bg"></div>
+
+    <div class="status-bar">
+        <div><span class="online-dot"></span> SYSTEM ACTIVE</div>
+        <div class="scroll-counter" id="perc">0%</div>
+        <div id="live-clock" style="text-align: right; font-family: 'Fira Code';">00:00:00</div>
+    </div>
+
+    <div class="full-page" id="hero-section">
+        <div class="hero-card" id="main-panel">
+            <h1 class="name-glitch">GhaiTh</h1>
+            <p style="color: var(--primary); font-size: 10px; letter-spacing: 5px; margin-top: 15px; font-weight: bold;">[ AUTHORIZED ACCESS ONLY ]</p>
+            <div class="scroll-hint" id="scroll-instruction">اسحب الشاشة للأسفل<span>▼</span></div>
+        </div>
+    </div>
+
+    <div class="scroll-content">
+        
+        <section class="full-page">
+            <div class="section-topic">
+                <h2>Cyber Analytics</h2>
+                <p>مراقبة حية وشاملة لجميع العمليات البرمجية داخل النظام لضمان الاستقرار الفائق.</p>
+            </div>
+
+            <div class="glass-card" id="card1">
+                <img src="https://cdn-icons-png.flaticon.com/512/8139/8139783.png" width="100">
+                <h2 style="color:gold; margin-top: 15px;">LUCKY SPIN</h2>
+                <p style="font-size: 13px; opacity: 0.7;">استعد للمفاجآت</p>
+            </div>
+
+            <div class="code-card-wrapper" id="info-card-1">
+                <div class="code-header">
+                    <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+                    <div class="file-name">identity.sys</div>
+                </div>
+                <pre><code class="language-js">
+const encryptStream = (payload, accessKey) => {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = System.Auth.createCipher('aes-256-gcm', accessKey, iv);
+  return cipher.final('hex');
+};
+                </code></pre>
+            </div>
+        </section>
+
+        <section class="full-page" id="sync-trigger">
+            <div class="section-topic">
+                <h2>Neural Sync</h2>
+                <p>ربط عصبي فوري بين قواعد البيانات العالمية لتوفير سرعة استجابة لا مثيل لها.</p>
+            </div>
+
+            <div class="glass-card" id="card2">
+                <div class="windmill-wrap">
+                    <svg class="windmill-svg" id="flower-spin" viewBox="0 0 100 100">
+                        <g fill="var(--primary)">
+                            <path d="M50 50 L70 10 A30 30 0 0 1 90 30 Z" /><path d="M50 50 L90 70 A30 30 0 0 1 70 90 Z" /><path d="M50 50 L30 90 A30 30 0 0 1 10 70 Z" /><path d="M50 50 L10 30 A30 30 0 0 1 30 10 Z" />
+                        </g>
+                    </svg>
+                    <div class="progress-box"><span>START</span><div class="line-active" id="fillLine"></div><span>END</span></div>
+                    <div class="live-graph">
+                        <div class="graph-bar" style="animation-delay: 0.1s"></div>
+                        <div class="graph-bar" style="animation-delay: 0.3s"></div>
+                        <div class="graph-bar" style="animation-delay: 0.2s"></div>
+                    </div>
+                </div>
+                <h2 style="color:var(--blue); margin-top:20px;">WALLET</h2>
+            </div>
+
+            <div class="code-card-wrapper" id="info-card-2">
+                <div class="code-header">
+                    <div class="dot red"></div><div class="dot yellow"></div><div class="dot green"></div>
+                    <div class="file-name">sync_module.js</div>
+                </div>
+                <pre><code class="language-js">
+async function initializeNeuralLink() {
+  const core = new NeuralNetwork({ layers: 6 });
+  await core.train(dataset);
+  return core.activate("Autonomous_Mode");
+}
+                </code></pre>
+            </div>
+        </section>
+
+        <section class="full-page">
+            <div class="section-topic">
+                <h2>Elite Core</h2>
+                <p>النواة البرمجية المسؤولة عن معالجة طلبات آلاف المستخدمين في وقت واحد بكل سلاسة.</p>
+            </div>
+
+            <div class="timeline-container" id="gsap-timeline-trigger">
+                <div class="timeline-track">
+                    <div class="timeline-marker" id="tm-marker"><div class="marker-head"></div></div>
+                    <div class="tm-bar tm-1">Code <span class="html-highlight">HTML</span> By</div>
+                    <div class="tm-bar tm-2">GhaiTh aLi</div>
+                    <div class="tm-bar tm-3">Developer</div>
+                    <div class="track-grid">
+                        <div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div><div class="grid-line"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="luck-spin-container" id="luck-unit">
+                <div class="cyber-wheel"></div>
+                <div class="spin-info">
+                    <div class="win-signal">WINNER DETECTED</div>
+                    <div id="reward-val" style="font-family:'Fira Code'; font-size: 14px; color: var(--gsap-green);">+$0.00</div>
+                </div>
+            </div>
+
+            <div class="section-topic" id="protocol-topic" style="margin: 30px 0;">
+                <h2>System Protocol</h2>
+                <p>اضغط أدناه لاستعراض كامل الخوارزميات والبروتوكولات التي يعمل بها بوت k67 المطور.</p>
+            </div>
+
+            <div class="desc-btn-wrapper" id="open-desc">
+                <div class="status-pulse"></div>
+                <span style="font-family:'Orbitron'; font-size: 14px; letter-spacing: 1px;">DESCRIPTION BOT</span>
+            </div>
+        </section>
+
+        <section class="full-page">
+            <div class="section-topic">
+                <h2>Prime Access</h2>
+                <p>بوابتك الرسمية للحصول على المنتجات الرقمية الأكثر طلباً بأعلى معايير الأمان.</p>
+            </div>
+
+            <div class="glass-card" id="card3">
+                <h1 style="margin:0; font-size: 24px;">ACCESS GRANTED</h1>
+                <p style="color:var(--pink); font-size: 12px; margin-bottom: 10px;">@k67bot EXCLUSIVE SHOP</p>
+                <div class="buy-acc-wrapper" id="glitch-target">BUY ACCOUNTS</div>
+                <div style="height: 1px; background: rgba(255,255,255,0.1); margin: 15px 0;"></div>
+                <a href="https://t.me/k67bot" class="glow-btn">دخول المتجر ⚡️</a>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay"></div>
+    <div class="modal-content" id="modal-content">
+        <div class="modal-header">
+            <span style="font-weight: bold;">[ مواصفات نظام k67bot ]</span>
+            <span class="close-modal" id="close-modal">X</span>
+        </div>
+        <div class="desc-item">
+            <div class="desc-title">نظام المتجر والبيع</div>
+            <div class="desc-text">
+                <li>تصنيف ذكي للمنتجات (Netflix, ChatGPT, إلخ).</li>
+                <li>دعم تعدد الخطط والأسعار داخل كل قسم.</li>
+                <li>تسليم آلي وفوري بمجرد إتمام الدفع.</li>
+            </div>
+        </div>
+
+        <div class="desc-item">
+            <div class="desc-title">طرق الدفع المدعومة</div>
+            <div class="desc-text">
+                <li>نجوم تلجرام (Telegram Stars) دفع مباشر.</li>
+                <li>الدفع اليدوي العراقي (آسيا، زين كاش، ماستركارد).</li>
+                <li>نظام النقاط والمحفظة داخل البوت.</li>
+            </div>
+        </div>
+
+        <div class="desc-item">
+            <div class="desc-title">أنظمة المكافآت والتفاعل</div>
+            <div class="desc-text">
+                <li>عجلة الحظ اليومية لربح النقاط.</li>
+                <li>نظام إحالة متطور لمكافأة دعوة الأصدقاء.</li>
+                <li>نظام تحقق Captcha للحماية من السبام.</li>
+                <li>نظام الاشتراك الإجباري للقنوات.</li>
+            </div>
+        </div>
+
+        <div class="desc-item">
+            <div class="desc-title">لوحة تحكم المدير</div>
+            <div class="desc-text">
+                <li>إدارة شاملة للأقسام، الخطط، والأسعار.</li>
+                <li>رفع الحسابات بالجملة ونظام الإذاعة العام.</li>
+                <li>تعديل رصيد المستخدمين ومنح الخصومات.</li>
+            </div>
+        </div>
+
+        <div class="desc-item">
+            <div class="desc-title">المواصفات التقنية</div>
+            <div class="desc-text">
+                <li>اللغة: Python (pyTelegramBotAPI).</li>
+                <li>قاعدة البيانات: JSON لسهولة النسخ الاحتياطي.</li>
+                <li>أمان عالٍ وتقييد الوصول عبر Owner ID.</li>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // ساعة حية
+        setInterval(() => { document.getElementById('live-clock').innerText = new Date().toLocaleTimeString(); }, 1000);
+
+        // أنيمايشن العناوين المطور
+        gsap.utils.toArray(".section-topic").forEach(topic => {
+            let title = topic.querySelector("h2");
+            let text = topic.querySelector("p");
+
+            gsap.fromTo(topic, 
+                { opacity: 0, y: 50, scale: 0.9 },
+                { 
+                    scrollTrigger: { trigger: topic, start: "top 90%", toggleActions: "play none none reverse" },
+                    opacity: 1, y: 0, scale: 1, duration: 1, ease: "expo.out"
+                }
+            );
+
+            gsap.fromTo(title, 
+                { letterSpacing: "20px", filter: "blur(10px)" },
+                { 
+                    scrollTrigger: { trigger: topic, start: "top 90%" },
+                    letterSpacing: "5px", filter: "blur(0px)", duration: 1.5, ease: "power4.out"
+                }
+            );
+        });
+
+        // منطق المودال (النافذة)
+        const openBtn = document.getElementById('open-desc');
+        const closeBtn = document.getElementById('close-modal');
+        const overlay = document.getElementById('modal-overlay');
+        const content = document.getElementById('modal-content');
+
+        openBtn.addEventListener('click', () => {
+            overlay.style.display = 'block';
+            content.style.display = 'block';
+            gsap.to(overlay, { opacity: 1, duration: 0.4 });
+            gsap.to(content, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out" });
+            gsap.to(".desc-item", { opacity: 1, x: 0, stagger: 0.1, duration: 0.5, delay: 0.3 });
+        });
+
+        const closeModal = () => {
+            gsap.to(content, { opacity: 0, y: 50, duration: 0.4 });
+            gsap.to(overlay, { opacity: 0, duration: 0.4, onComplete: () => {
+                overlay.style.display = 'none'; content.style.display = 'none';
+                gsap.set(".desc-item", { opacity: 0, x: 20 });
+            }});
+        };
+
+        closeBtn.addEventListener('click', closeModal);
+        overlay.addEventListener('click', closeModal);
+
+        // أنيمايشن عجلة الحظ
+        gsap.to("#luck-unit", {
+            scrollTrigger: { trigger: "#luck-unit", start: "top 90%", end: "top 60%", scrub: 1 },
+            opacity: 1, y: 0, ease: "back.out"
+        });
+
+        function startLuckyAnim() {
+            const reward = document.getElementById('reward-val');
+            setInterval(() => {
+                const randomWin = (Math.random() * 500).toFixed(2);
+                gsap.fromTo("#luck-unit", { filter: "brightness(1)", scale: 1 }, { filter: "brightness(2)", scale: 1.05, duration: 0.1, yoyo: true, repeat: 1 });
+                reward.innerText = "+$" + randomWin;
+            }, 2500);
+        }
+        startLuckyAnim();
+
+        // باقي الأنيمايشن الأصلية (دون تغيير)
+        gsap.to("#main-panel", { scrollTrigger: { trigger: "body", start: "top top", end: "10% top", scrub: 1 }, scale: 6, opacity: 0, filter: "blur(30px)", pointerEvents: "none" });
+
+        let tl = gsap.timeline({ scrollTrigger: { trigger: "#gsap-timeline-trigger", start: "top 80%", end: "bottom 20%", scrub: 1 } });
+        tl.to("#tm-marker", { left: "100%", ease: "none" })
+          .fromTo(".tm-1", { opacity: 0, rotateY: -90, x: -100, scale: 0.5 }, { opacity: 1, rotateY: 0, x: 0, scale: 1, duration: 0.5 }, 0.1)
+          .fromTo(".tm-2", { opacity: 0, rotateX: 90, y: 50 }, { opacity: 1, rotateX: 0, y: 0, duration: 0.5 }, 0.4)
+          .fromTo(".tm-3", { opacity: 0, scale: 2, filter: "blur(10px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.5 }, 0.7);
+
+        ScrollTrigger.create({ trigger: ".scroll-content", start: "top top", end: "bottom bottom", onUpdate: self => { document.getElementById('perc').innerText = Math.round(self.progress * 100) + "%"; } });
+
+        ["#card1", "#card2", "#card3"].forEach(id => { gsap.to(id, { scrollTrigger: { trigger: id, start: "top 95%", end: "top 60%", scrub: 1.5 }, opacity: 1, rotateX: 0, scaleY: 1, ease: "power2.out" }); });
+        ["#info-card-1", "#info-card-2"].forEach((id, index) => { gsap.to(id, { scrollTrigger: { trigger: id, start: "top 98%", end: "top 70%", scrub: 2 }, opacity: 1, scale: 1, x: 0, filter: "blur(0px)", rotation: index % 2 === 0 ? 2 : -2, ease: "back.out(1.7)" }); });
+        gsap.to("#flower-spin", { scrollTrigger: { trigger: "#sync-trigger", start: "top bottom", end: "bottom top", scrub: 1 }, rotation: 1440 });
+        gsap.to("#fillLine", { height: "100%", scrollTrigger: { trigger: "#sync-trigger", start: "top 60%", end: "bottom 40%", scrub: 0.5 } });
+    </script>
+</body>
+</html>
+        // باقي الأنيمايشن الأصلية (دون تغيير)
